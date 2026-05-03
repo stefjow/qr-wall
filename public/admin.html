@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin · QR Messages</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #141823;
+    --text: #e8ecf3;
+    --muted: #8a93a6;
+    --accent: #6ee7b7;
+    --accent2: #93c5fd;
+    --danger: #fda4af;
+    --danger-bg: #2a1216;
+    --border: #1f2535;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 {
+    margin: 0 0 16px;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  h1 .accent { color: var(--accent); }
+  .bar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .bar label {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+  }
+  .bar input[type="password"] {
+    flex: 1;
+    min-width: 240px;
+    background: #0e1220;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px 12px;
+    font: inherit;
+    outline: none;
+  }
+  .bar input[type="password"]:focus { border-color: var(--accent2); }
+  button {
+    background: var(--accent);
+    color: #0b0d12;
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  button.danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid #4a1d27;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .status {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4a1d27;
+  }
+  .dot.live { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    font-weight: 600;
+    border-top: 0;
+    background: rgba(0,0,0,0.15);
+  }
+  tr.reply td.text { padding-left: 28px; color: #c5cce0; font-size: 13px; }
+  tr.reply td.text::before {
+    content: "↳ ";
+    color: var(--accent2);
+    margin-left: -16px;
+    margin-right: 4px;
+  }
+  td.time {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  td.author { color: var(--accent2); font-size: 13px; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+  td.text { word-break: break-word; line-height: 1.4; }
+  td.actions { width: 1%; white-space: nowrap; }
+  td.actions button {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid #4a1d27;
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  td.actions button:hover { background: var(--danger-bg); }
+  tr.thread-start td { border-top: 2px solid var(--border); }
+  tr.thread-start:first-child td { border-top: 0; }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px;
+    color: var(--muted);
+  }
+  .toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { color: var(--danger); border-color: #4a1d27; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>QR Messages · <span class="accent">Admin</span></h1>
+
+  <div class="bar">
+    <label for="token">Token</label>
+    <input type="password" id="token" placeholder="paste admin token from .admin-token" autocomplete="off" />
+    <button id="save" class="secondary">Save</button>
+    <button id="clear" class="danger">Clear all</button>
+    <button id="refresh" class="secondary">Refresh</button>
+  </div>
+
+  <div class="status">
+    <span><span class="dot" id="dot"></span> <span id="conn">connecting…</span></span>
+    <span id="count">0 messages</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Author</th>
+        <th>Message</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="empty" class="empty-state" hidden>no messages</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const tokenInput = document.getElementById('token');
+  const saveBtn = document.getElementById('save');
+  const clearBtn = document.getElementById('clear');
+  const refreshBtn = document.getElementById('refresh');
+  const rowsEl = document.getElementById('rows');
+  const countEl = document.getElementById('count');
+  const emptyEl = document.getElementById('empty');
+  const dot = document.getElementById('dot');
+  const conn = document.getElementById('conn');
+  const toastEl = document.getElementById('toast');
+
+  let toastTimer = 0;
+  function toast(msg, isError) {
+    toastEl.textContent = msg;
+    toastEl.classList.toggle('err', !!isError);
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
+  function getToken() { return localStorage.getItem('admin_token') || ''; }
+  function setToken(v) {
+    if (v) localStorage.setItem('admin_token', v);
+    else localStorage.removeItem('admin_token');
+  }
+  tokenInput.value = getToken();
+
+  saveBtn.addEventListener('click', () => {
+    setToken(tokenInput.value.trim());
+    toast(tokenInput.value.trim() ? 'token saved' : 'token cleared');
+  });
+
+  function fmtTime(ts) {
+    const d = new Date(ts);
+    return d.toLocaleString(undefined, {
+      month: 'short', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+  }
+
+  let renderTimer = 0;
+  function scheduleRender() {
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(loadMessages, 150);
+  }
+
+  async function loadMessages() {
+    const r = await fetch('/api/messages');
+    const list = await r.json();
+    countEl.textContent = `${list.length} message${list.length === 1 ? '' : 's'}`;
+    if (!list.length) {
+      rowsEl.innerHTML = '';
+      emptyEl.hidden = false;
+      return;
+    }
+    emptyEl.hidden = true;
+    const groups = new Map();
+    for (const m of list) {
+      const rid = m.root_id || m.id;
+      if (!groups.has(rid)) groups.set(rid, []);
+      groups.get(rid).push(m);
+    }
+    const threads = [...groups.values()].sort((a, b) => {
+      return Math.max(...b.map(m => m.ts)) - Math.max(...a.map(m => m.ts));
+    });
+    const frag = document.createDocumentFragment();
+    for (const t of threads) {
+      t.sort((a, b) => a.ts - b.ts);
+      let first = true;
+      for (const m of t) {
+        const tr = document.createElement('tr');
+        tr.dataset.id = m.id;
+        tr.className = m.parent_id ? 'reply' : 'root';
+        if (first) tr.classList.add('thread-start');
+        first = false;
+        const td1 = document.createElement('td'); td1.className = 'time'; td1.textContent = fmtTime(m.ts);
+        const td2 = document.createElement('td'); td2.className = 'author'; td2.textContent = m.author || '—';
+        const td3 = document.createElement('td'); td3.className = 'text'; td3.innerHTML = m.text;
+        const td4 = document.createElement('td'); td4.className = 'actions';
+        const btn = document.createElement('button');
+        btn.textContent = m.parent_id ? 'delete' : 'delete thread';
+        btn.title = m.parent_id ? 'delete this reply' : 'delete root + all replies';
+        btn.addEventListener('click', () => deleteRow(m.id, !m.parent_id));
+        td4.appendChild(btn);
+        tr.append(td1, td2, td3, td4);
+        frag.appendChild(tr);
+      }
+    }
+    rowsEl.replaceChildren(frag);
+  }
+
+  async function deleteRow(id, isRoot) {
+    const tok = getToken();
+    if (!tok) { toast('paste your admin token first', true); return; }
+    if (isRoot && !confirm('Delete this thread and ALL its replies?')) return;
+    const r = await fetch('/api/messages/' + encodeURIComponent(id), {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer ' + tok },
+    });
+    if (!r.ok) {
+      if (r.status === 401) toast('token rejected', true);
+      else toast('delete failed (' + r.status + ')', true);
+      return;
+    }
+    const j = await r.json();
+    toast(`deleted ${j.deleted}`);
+  }
+
+  clearBtn.addEventListener('click', async () => {
+    const tok = getToken();
+    if (!tok) { toast('paste your admin token first', true); return; }
+    if (!confirm('Delete ALL messages? This cannot be undone.')) return;
+    const r = await fetch('/api/admin/clear', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + tok },
+    });
+    if (!r.ok) {
+      if (r.status === 401) toast('token rejected', true);
+      else toast('clear failed (' + r.status + ')', true);
+      return;
+    }
+    const j = await r.json();
+    toast(`cleared ${j.deleted}`);
+  });
+
+  refreshBtn.addEventListener('click', loadMessages);
+
+  function connectStream() {
+    const es = new EventSource('/api/stream');
+    es.onopen = () => { dot.classList.add('live'); conn.textContent = 'live'; };
+    es.onmessage = scheduleRender;
+    es.addEventListener('delete', scheduleRender);
+    es.onerror = () => {
+      dot.classList.remove('live'); conn.textContent = 'reconnecting…';
+      es.close();
+      setTimeout(connectStream, 2000);
+    };
+  }
+
+  loadMessages();
+  connectStream();
+</script>
+</body>
+</html>

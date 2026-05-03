@@ -1,0 +1,2 @@
+(sleep 1 && wtype -M alt -M logo -P h -p h -m logo -m alt ) &
+( while true; do chromium --kiosk --no-first-run --no-default-browser-check --disable-features=ChromeWhatsNewUI,Translate,TranslateUI --app=https://YOUR.HOST/?wall=YOUR_WALL_SECRET ; sleep 5 ; done ) &

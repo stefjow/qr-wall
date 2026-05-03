@@ -1,0 +1,14 @@
+[Unit]
+Description=QR Wall
+After=network.target
+
+[Service]
+User=sweing
+Group=sweing
+WorkingDirectory=/home/sweing/qr
+ExecStart=/home/sweing/.nvm/versions/node/v22.17.1/bin/node server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
