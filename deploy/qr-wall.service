@@ -5,7 +5,7 @@ After=network.target
 [Service]
 User=sweing
 Group=sweing
-WorkingDirectory=/home/sweing/qr
+WorkingDirectory=/home/sweing/qr-wall
 ExecStart=/home/sweing/.nvm/versions/node/v22.17.1/bin/node server.js
 Restart=always
 RestartSec=5
